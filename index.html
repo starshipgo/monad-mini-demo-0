@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Monad Mini Demo 0: a verified testnet transaction and an AI-assisted Solidity contract review." />
+  <title>Monad Mini Demo 0 — DailyCheckIn</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <nav class="nav wrap" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Back to top">
+        <span class="brand-mark">M</span>
+        <span>Monad Mini Demo 0</span>
+      </a>
+      <div class="nav-links">
+        <a href="#onchain">Onchain proof</a>
+        <a href="#contract">Contract review</a>
+        <a href="#next">Week 2</a>
+      </div>
+    </nav>
+
+    <div id="top" class="wrap hero-grid">
+      <section>
+        <p class="eyebrow">MONAD WEB3 SUMMER CAMP · WEEK 1</p>
+        <h1>DailyCheckIn<br /><span>AI draft, human judgment.</span></h1>
+        <p class="lead">
+          一个轻量级作品页：展示一笔真实 Monad Testnet 转账，以及我如何人工检查并修改 AI 生成的 Solidity 打卡合约。
+        </p>
+        <div class="actions">
+          <a class="button primary" href="https://testnet.monadvision.com/tx/0x638f1e521811a0be0a884c38f618aaa55a1267be7482f142156c41636dafa23b" target="_blank" rel="noreferrer">查看链上交易</a>
+          <a class="button secondary" href="contracts/DailyCheckIn.sol">查看最终合约</a>
+        </div>
+      </section>
+
+      <aside class="status-card" aria-label="Project status">
+        <p class="status-label">DEMO STATUS</p>
+        <div class="status-row"><span>真实链上交易</span><strong class="success">Success</strong></div>
+        <div class="status-row"><span>合约源码</span><strong>Reviewed</strong></div>
+        <div class="status-row"><span>合约部署</span><strong class="muted">Week 2</strong></div>
+        <div class="status-row"><span>方向选择</span><strong>Tech</strong></div>
+        <p class="status-note">当前合约尚未部署；页面不会把源码审查误写成已上线产品。</p>
+      </aside>
+    </div>
+  </header>
+
+  <main>
+    <section class="section wrap" id="overview">
+      <div class="section-heading">
+        <p class="eyebrow">WHAT I BUILT</p>
+        <h2>把 Week 1 的两个核心产出放进同一个可验证故事</h2>
+      </div>
+      <div class="three-grid">
+        <article class="card">
+          <span class="step">01</span>
+          <h3>真实交易</h3>
+          <p>添加 Monad Testnet、领取测试币、发送 1 MON，并保存 transaction hash。</p>
+        </article>
+        <article class="card">
+          <span class="step">02</span>
+          <h3>AI 合约初稿</h3>
+          <p>让 AI 生成最小每日打卡合约，并解释 mapping、事件、函数和权限。</p>
+        </article>
+        <article class="card">
+          <span class="step">03</span>
+          <h3>人工审查</h3>
+          <p>发现“滚动 24 小时”不等于“UTC 自然日”，并修改逻辑和命名。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section alt" id="onchain">
+      <div class="wrap two-grid">
+        <div>
+          <p class="eyebrow">REAL ONCHAIN ACTION</p>
+          <h2>一笔可由区块浏览器验证的 Testnet 转账</h2>
+          <dl class="facts">
+            <div><dt>Network</dt><dd>Monad Testnet · Chain ID 10143</dd></div>
+            <div><dt>Status</dt><dd><span class="pill success">Success</span></dd></div>
+            <div><dt>Value</dt><dd>1 MON</dd></div>
+            <div><dt>Block</dt><dd>44,270,360</dd></div>
+            <div><dt>Gas</dt><dd>21,000</dd></div>
+            <div><dt>Transaction fee</dt><dd>0.002182834643451 MON</dd></div>
+          </dl>
+          <p>
+            <code>from</code> 是签名、发送并支付手续费的地址；<code>to</code> 是接收 1 MON 的地址；<code>value</code> 不包含 gas 费。
+          </p>
+          <p class="small-note">失败交易也可能消耗 gas，因为网络可能已经验证和执行了交易，只是最终状态被回滚。</p>
+        </div>
+        <figure class="shot">
+          <img src="assets/transaction-details.png" alt="Monad Testnet transaction details showing a successful transfer" />
+          <figcaption>真实交易截图。Transaction hash 可在 MonadVision 中公开查询。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" id="contract">
+      <div class="section-heading narrow">
+        <p class="eyebrow">AI + HUMAN REVIEW</p>
+        <h2>代码能编译，不代表需求实现正确</h2>
+        <p>AI 初稿实现了“等待完整 24 小时”，而我的产品规则是“每个 UTC 自然日一次”。</p>
+      </div>
+
+      <div class="code-compare">
+        <article class="code-card bad">
+          <div class="code-title"><span>AI draft</span><span class="tag">Rolling 24h</span></div>
+          <pre><code>block.timestamp &gt;=
+    lastCheckInTime[msg.sender] + 1 days</code></pre>
+          <p>周一 23:50 打卡后，必须等到周二 23:50。</p>
+        </article>
+        <article class="code-card good">
+          <div class="code-title"><span>Human correction</span><span class="tag">UTC day</span></div>
+          <pre><code>uint256 currentDay = block.timestamp / 1 days;
+require(
+    lastCheckInDay[msg.sender] != currentDay,
+    "Already checked in today"
+);</code></pre>
+          <p>进入下一个 UTC 日期后即可再次打卡。</p>
+        </article>
+      </div>
+
+      <div class="checks">
+        <article><strong>01 · Requirement</strong><p>核对产品规则和边界条件，而不只看语法。</p></article>
+        <article><strong>02 · Permission</strong><p>使用 <code>msg.sender</code>，不允许直接替其他地址打卡。</p></article>
+        <article><strong>03 · Complexity</strong><p>不加入 owner、代币奖励、代理或外部调用。</p></article>
+        <article><strong>04 · Naming</strong><p>将 <code>lastCheckInTime</code> 改为 <code>lastCheckInDay</code>。</p></article>
+      </div>
+    </section>
+
+    <section class="section alt" id="next">
+      <div class="wrap next-grid">
+        <div>
+          <p class="eyebrow">WEEK 2 DIRECTION</p>
+          <h2>Tech：应用层合约与 dApp</h2>
+          <p>下一步将源码变成可运行闭环，而不是直接堆叠复杂功能。</p>
+        </div>
+        <ol class="roadmap">
+          <li><span>1</span>部署 DailyCheckIn 到 Monad Testnet</li>
+          <li><span>2</span>在区块浏览器验证合约</li>
+          <li><span>3</span>连接 MetaMask，并读取 canCheckIn</li>
+          <li><span>4</span>显示 Pending / Success / Failed</li>
+          <li><span>5</span>展示累计次数和 explorer 链接</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section wrap portfolio">
+      <p class="eyebrow">PORTFOLIO LINE</p>
+      <blockquote>
+        Built a Monad Testnet learning demo that documents a verified onchain transfer and an AI-assisted Solidity contract review, including a manual correction from a rolling 24-hour cooldown to a UTC calendar-day rule.
+      </blockquote>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-grid">
+      <p>Monad Mini Demo 0 · Week 1</p>
+      <p>No private keys, seed phrases, API keys, tokens, or <code>.env</code> files are included.</p>
+    </div>
+  </footer>
+</body>
+</html>
